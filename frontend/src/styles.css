@@ -1,0 +1,153 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: #f3f5f7;
+  color: #17202a;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.app {
+  min-height: 100vh;
+}
+
+.hero {
+  padding: 48px 7%;
+  background: #17202a;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  align-items: center;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+  margin: 0 0 10px;
+  opacity: 0.7;
+}
+
+h1 {
+  margin: 0;
+  font-size: 40px;
+}
+
+.subtitle {
+  opacity: 0.8;
+  margin-bottom: 0;
+}
+
+.status {
+  background: rgba(255,255,255,0.1);
+  padding: 14px 18px;
+  border-radius: 10px;
+  max-width: 360px;
+}
+
+main {
+  width: min(1100px, 90%);
+  margin: 35px auto 70px;
+}
+
+.card {
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 30px rgba(20, 30, 40, 0.08);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.5fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+input,
+select {
+  padding: 11px 12px;
+  border: 1px solid #d8dee4;
+  border-radius: 8px;
+}
+
+button {
+  border: 0;
+  padding: 12px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #17202a;
+  color: white;
+  font-weight: 700;
+}
+
+.items {
+  display: grid;
+  gap: 12px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid #e7eaed;
+  border-radius: 10px;
+  padding: 15px;
+}
+
+.item p {
+  margin: 6px 0 0;
+  color: #68737d;
+}
+
+.item span {
+  white-space: nowrap;
+  color: #4d5861;
+}
+
+.badge {
+  background: #eef2f5;
+  padding: 6px 10px;
+  border-radius: 20px;
+  height: fit-content;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 800px) {
+  .hero {
+    display: block;
+  }
+
+  .status {
+    margin-top: 20px;
+  }
+
+  .grid,
+  .form {
+    grid-template-columns: 1fr;
+  }
+}
