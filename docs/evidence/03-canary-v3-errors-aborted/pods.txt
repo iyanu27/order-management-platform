@@ -1,0 +1,9 @@
+NAME                              READY   STATUS    RESTARTS   AGE     IP            NODE                                NOMINATED NODE   READINESS GATES
+loadgen-746f6f7458-wtng7          1/1     Running   0          6m22s   10.244.1.11   order-management-platform-worker    <none>           <none>
+postgres-0                        1/1     Running   0          6m22s   10.244.1.13   order-management-platform-worker    <none>           <none>
+storefront-api-558f56984f-4j974   1/1     Running   0          3m27s   10.244.2.10   order-management-platform-worker2   <none>           <none>
+storefront-api-558f56984f-lxj7z   1/1     Running   0          111s    10.244.1.17   order-management-platform-worker    <none>           <none>
+storefront-api-558f56984f-msjb4   1/1     Running   0          5m17s   10.244.1.15   order-management-platform-worker    <none>           <none>
+storefront-api-95c565f7f-tmsw9    1/1     Running   0          83s     10.244.1.19   order-management-platform-worker    <none>           <none>
+storefront-web-5bc8f99f65-d5t7n   1/1     Running   0          84s     10.244.1.18   order-management-platform-worker    <none>           <none>
+storefront-web-5bc8f99f65-gb9kk   1/1     Running   0          81s     10.244.2.11   order-management-platform-worker2   <none>           <none>

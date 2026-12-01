@@ -1,0 +1,13 @@
+{
+  "route": "storefront-api",
+  "backends": [
+    {
+      "name": "storefront-api-stable",
+      "weight": 100
+    },
+    {
+      "name": "storefront-api-canary",
+      "weight": 0
+    }
+  ]
+}

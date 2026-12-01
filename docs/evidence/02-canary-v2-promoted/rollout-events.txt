@@ -1,0 +1,26 @@
+LAST SEEN   TYPE     REASON                   OBJECT                   MESSAGE
+4m11s       Normal   RolloutAddedToInformer   rollout/storefront-api   Rollout resource added to informer: shop/storefront-api
+4m11s       Normal   RolloutUpdated           rollout/storefront-api   Rollout updated to revision 1
+4m11s       Normal   NewReplicaSetCreated     rollout/storefront-api   Created ReplicaSet storefront-api-78f684c6b (revision 1)
+4m11s       Normal   RolloutNotCompleted      rollout/storefront-api   Rollout not completed, started update to revision 1 (78f684c6b)
+4m10s       Normal   ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-78f684c6b (revision 1) from 0 to 3
+4m10s       Normal   RolloutCompleted         rollout/storefront-api   Rollout completed update to revision 1 (78f684c6b): Initial deploy
+4m2s        Normal   SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-stable' from '' to '78f684c6b'
+4m2s        Normal   SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-canary' from '' to '78f684c6b'
+4m2s        Normal   TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated to 0
+3m34s       Normal   RolloutUpdated           rollout/storefront-api   Rollout updated to revision 2
+3m34s       Normal   NewReplicaSetCreated     rollout/storefront-api   Created ReplicaSet storefront-api-558f56984f (revision 2)
+3m34s       Normal   RolloutNotCompleted      rollout/storefront-api   Rollout not completed, started update to revision 2 (558f56984f)
+3m34s       Normal   TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated
+3m34s       Normal   ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-558f56984f (revision 2) from 0 to 1
+3m29s       Normal   SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-canary' from '78f684c6b' to '558f56984f'
+3m29s       Normal   TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated from 0 to 10
+3m29s       Normal   RolloutStepCompleted     rollout/storefront-api   Rollout step 1/6 completed (setWeight: 10)
+3m29s       Normal   RolloutPaused            rollout/storefront-api   Rollout is paused (CanaryPauseStep)
+2m29s       Normal   RolloutStepCompleted     rollout/storefront-api   Rollout step 2/6 completed (pause: 60s)
+2m29s       Normal   RolloutResumed           rollout/storefront-api   Rollout is resumed
+2m29s       Normal   AnalysisRunRunning       rollout/storefront-api   Step Analysis Run 'storefront-api-558f56984f-2-2' Status New: 'Running' Previous: ''
+104s        Normal   AnalysisRunSuccessful    rollout/storefront-api   Step Analysis Run 'storefront-api-558f56984f-2-2' Status New: 'Successful' Previous: 'Running'
+104s        Normal   RolloutStepCompleted     rollout/storefront-api   Rollout step 3/6 completed (analysis)
+104s        Normal   ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-558f56984f (revision 2) from 1 to 2
+99s         Normal   TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated from 10 to 50

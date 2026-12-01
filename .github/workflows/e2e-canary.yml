@@ -1,0 +1,66 @@
+name: E2E canary on kind
+
+# Runs the full progressive-delivery demo on an ephemeral kind cluster:
+# v1 -> v2 (promoted) -> v3 errors (aborted) -> v3.0.1 latency (aborted) -> v2.
+# Evidence is uploaded as a workflow artifact. ~25 minutes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # weekly, Monday 06:00 UTC, to catch chart/image drift
+
+permissions:
+  contents: read
+
+env:
+  ARGO_ROLLOUTS_VERSION: v1.10.2
+  KIND_VERSION: v0.33.0
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install kind and the Argo Rollouts kubectl plugin
+        run: |
+          set -euo pipefail
+          curl -fsSLo kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          sudo install -m 0755 kind /usr/local/bin/kind
+          base="https://github.com/argoproj/argo-rollouts/releases/download/${ARGO_ROLLOUTS_VERSION}"
+          curl -fsSLo kubectl-argo-rollouts "$base/kubectl-argo-rollouts-linux-amd64"
+          sudo install -m 0755 kubectl-argo-rollouts /usr/local/bin/kubectl-argo-rollouts
+          kind version
+          kubectl argo rollouts version --short
+
+      - name: Create cluster
+        run: make cluster
+
+      - name: Install platform add-ons
+        run: make addons
+
+      - name: Build and deploy v1.0.0
+        env:
+          SKIP_SCAN: "1" # images are scanned in ci.yml
+        run: make build VERSION=v1.0.0 && make deploy
+
+      - name: Progressive delivery demo
+        env:
+          SKIP_SCAN: "1"
+        run: make demo
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl argo rollouts get rollout storefront-api -n shop --no-color || true
+          kubectl get analysisruns -n shop -o yaml || true
+          kubectl get events -n shop --sort-by=.lastTimestamp | tail -50 || true
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: canary-evidence
+          path: docs/evidence/
+          if-no-files-found: warn

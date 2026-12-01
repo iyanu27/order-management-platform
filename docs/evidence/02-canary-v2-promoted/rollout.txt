@@ -1,0 +1,31 @@
+# captured 2026-12-01T08:15:04Z from context kind-order-management-platform
+Name:            storefront-api
+Namespace:       shop
+Status:          ✔ Healthy
+Strategy:        Canary
+  Step:          6/6
+  SetWeight:     100
+  ActualWeight:  100
+Images:          storefront-api:v1.0.0
+                 storefront-api:v2.0.0 (stable)
+Replicas:
+  Desired:       3
+  Current:       6
+  Updated:       3
+  Ready:         6
+  Available:     6
+
+NAME                                        KIND         STATUS        AGE    INFO
+⟳ storefront-api                            Rollout      ✔ Healthy     4m39s  
+├──# revision:2                                                               
+│  ├──⧉ storefront-api-558f56984f           ReplicaSet   ✔ Healthy     3m34s  stable
+│  │  ├──□ storefront-api-558f56984f-msjb4  Pod          ✔ Running     3m34s  ready:1/1
+│  │  ├──□ storefront-api-558f56984f-4j974  Pod          ✔ Running     104s   ready:1/1
+│  │  └──□ storefront-api-558f56984f-lxj7z  Pod          ✔ Running     8s     ready:1/1
+│  ├──α storefront-api-558f56984f-2-2       AnalysisRun  ✔ Successful  2m29s  ✔ 8
+│  └──α storefront-api-558f56984f-2-5       AnalysisRun  ✔ Successful  53s    ✔ 8
+└──# revision:1                                                               
+   └──⧉ storefront-api-78f684c6b            ReplicaSet   ✔ Healthy     4m11s  delay:28s
+      ├──□ storefront-api-78f684c6b-4svzw   Pod          ✔ Running     4m10s  ready:1/1
+      ├──□ storefront-api-78f684c6b-8smv6   Pod          ✔ Running     4m10s  ready:1/1
+      └──□ storefront-api-78f684c6b-xc9mr   Pod          ✔ Running     4m10s  ready:1/1

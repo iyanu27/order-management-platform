@@ -1,0 +1,53 @@
+[
+  {
+    "query": "sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\"}[5m]))",
+    "result": [
+      {
+        "metric": {
+          "version": "v1.0.0"
+        },
+        "value": "4.305069823334566"
+      },
+      {
+        "metric": {
+          "version": "v2.0.0"
+        },
+        "value": "1.3572665241531463"
+      }
+    ]
+  },
+  {
+    "query": "sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\", status_code!~\"5..\"}[5m])) / sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\"}[5m]))",
+    "result": [
+      {
+        "metric": {
+          "version": "v1.0.0"
+        },
+        "value": "1"
+      },
+      {
+        "metric": {
+          "version": "v2.0.0"
+        },
+        "value": "1"
+      }
+    ]
+  },
+  {
+    "query": "histogram_quantile(0.95, sum by (version, le) (rate(http_request_duration_seconds_bucket{namespace=\"shop\", route=~\"/api.*\"}[5m])))",
+    "result": [
+      {
+        "metric": {
+          "version": "v1.0.0"
+        },
+        "value": "0.009753087710684035"
+      },
+      {
+        "metric": {
+          "version": "v2.0.0"
+        },
+        "value": "0.009912816555577571"
+      }
+    ]
+  }
+]

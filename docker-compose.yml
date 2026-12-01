@@ -1,14 +1,15 @@
+# Local development stack: http://localhost:5173 (web), http://localhost:3000 (API).
+# For the Kubernetes + canary setup, see README.md ("Run on kind").
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: order-platform-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: orders
       POSTGRES_USER: orderuser
-      POSTGRES_PASSWORD: orderpassword
+      POSTGRES_PASSWORD: orderpassword # local development only
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,34 +18,43 @@ services:
       timeout: 5s
       retries: 10
 
-  backend:
+  migrate:
     build:
       context: ./backend
-    container_name: order-platform-backend
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://orderuser:orderpassword@postgres:5432/orders?schema=public
+    command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node dist/seed.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
     restart: unless-stopped
     environment:
       PORT: 3000
+      APP_VERSION: compose
+      FAIL_MODE: ${FAIL_MODE:-none}
       DATABASE_URL: postgresql://orderuser:orderpassword@postgres:5432/orders?schema=public
       CORS_ORIGIN: http://localhost:5173
     ports:
       - "3000:3000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
-  frontend:
+  web:
     build:
       context: ./frontend
       args:
         VITE_API_URL: http://localhost:3000
-    container_name: order-platform-frontend
     restart: unless-stopped
-    environment:
-      VITE_API_URL: http://localhost:3000
     ports:
-      - "5173:80"
+      - "5173:8080"
     depends_on:
-      - backend
+      - api
 
 volumes:
   postgres_data:

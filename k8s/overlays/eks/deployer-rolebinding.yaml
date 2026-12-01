@@ -1,0 +1,16 @@
+# Lets the GitHub Actions deploy role (EKS access entry group `storefront-deployers`,
+# see terraform/environments/dev/iam-github-oidc.tf) patch and watch Argo Rollouts in
+# `shop`. The Argo Rollouts install aggregates its CRD permissions into ClusterRole `edit`.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: storefront-deployers-edit
+  namespace: shop
+subjects:
+  - kind: Group
+    name: storefront-deployers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: edit
+  apiGroup: rbac.authorization.k8s.io

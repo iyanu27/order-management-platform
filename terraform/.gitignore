@@ -1,0 +1,20 @@
+# Provider/module caches
+.terraform/
+.external_modules/
+
+# State (local backend) and backups
+*.tfstate
+*.tfstate.*
+
+# Variable files may hold account-specific values; keep the example.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Plans and logs
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+
+# Keep .terraform.lock.hcl committed (pins provider checksums).

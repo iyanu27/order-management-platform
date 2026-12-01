@@ -1,0 +1,10 @@
+LAST SEEN   TYPE     REASON                   OBJECT                   MESSAGE
+12s         Normal   RolloutAddedToInformer   rollout/storefront-api   Rollout resource added to informer: shop/storefront-api
+12s         Normal   RolloutUpdated           rollout/storefront-api   Rollout updated to revision 1
+12s         Normal   NewReplicaSetCreated     rollout/storefront-api   Created ReplicaSet storefront-api-78f684c6b (revision 1)
+12s         Normal   RolloutNotCompleted      rollout/storefront-api   Rollout not completed, started update to revision 1 (78f684c6b)
+11s         Normal   ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-78f684c6b (revision 1) from 0 to 3
+11s         Normal   RolloutCompleted         rollout/storefront-api   Rollout completed update to revision 1 (78f684c6b): Initial deploy
+3s          Normal   SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-stable' from '' to '78f684c6b'
+3s          Normal   SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-canary' from '' to '78f684c6b'
+3s          Normal   TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated to 0

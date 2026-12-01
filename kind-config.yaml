@@ -1,0 +1,15 @@
+# kind cluster for local progressive delivery.
+#   kind create cluster --config kind-config.yaml   (or: make cluster)
+# Port 8080 on the host reaches the Envoy Gateway proxy through a fixed NodePort (30080),
+# set in k8s/platform/gateway-kind.yaml.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: order-management-platform
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080 # not 80: macOS ships Apache httpd, which often owns port 80
+        protocol: TCP
+  - role: worker
+  - role: worker

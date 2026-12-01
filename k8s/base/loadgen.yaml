@@ -1,0 +1,60 @@
+# Synthetic shopper traffic (~8 req/s), sent through the Envoy Gateway proxy so it follows the
+# real canary weights. Canary analysis needs live traffic to judge a release.
+# Read-only plus cart pricing: no orders are written and stock is not consumed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: loadgen
+    app.kubernetes.io/part-of: storefront
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loadgen
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loadgen
+        app.kubernetes.io/part-of: storefront
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loadgen
+          image: curlimages/curl:8.17.0
+          env:
+            - name: TARGET
+              value: http://storefront-gateway.envoy-gateway-system.svc.cluster.local
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "sending synthetic traffic to $TARGET"
+              hit() { curl -s -o /dev/null -m 5 -w '%{http_code}\n' "$@"; }
+              while true; do
+                id=$(( (RANDOM % 10) + 1 ))
+                hit "$TARGET/api/products" >/dev/null
+                hit "$TARGET/api/products/$id" >/dev/null
+                hit -X POST -H 'Content-Type: application/json' \
+                  -d "{\"items\":[{\"productId\":$id,\"quantity\":1}]}" "$TARGET/api/cart/quote" >/dev/null
+                hit "$TARGET/api/version" >/dev/null
+                sleep 0.5
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

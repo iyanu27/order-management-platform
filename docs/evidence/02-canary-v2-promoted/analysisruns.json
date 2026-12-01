@@ -1,0 +1,134 @@
+[
+  {
+    "name": "storefront-api-558f56984f-2-2",
+    "created": "2026-12-01T08:12:36Z",
+    "phase": "Successful",
+    "message": null,
+    "metrics": [
+      {
+        "name": "success-rate",
+        "phase": "Successful",
+        "successful": 4,
+        "failed": null,
+        "inconclusive": null,
+        "measurements": [
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:12:36Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:12:51Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:13:06Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:13:21Z"
+          }
+        ]
+      },
+      {
+        "name": "p95-latency-seconds",
+        "phase": "Successful",
+        "successful": 4,
+        "failed": null,
+        "inconclusive": null,
+        "measurements": [
+          {
+            "phase": "Successful",
+            "value": "[0.009822915493376733]",
+            "finishedAt": "2026-12-01T08:12:36Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.009785347062702999]",
+            "finishedAt": "2026-12-01T08:12:51Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.0095]",
+            "finishedAt": "2026-12-01T08:13:06Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.0095]",
+            "finishedAt": "2026-12-01T08:13:21Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "storefront-api-558f56984f-2-5",
+    "created": "2026-12-01T08:14:12Z",
+    "phase": "Successful",
+    "message": null,
+    "metrics": [
+      {
+        "name": "success-rate",
+        "phase": "Successful",
+        "successful": 4,
+        "failed": null,
+        "inconclusive": null,
+        "measurements": [
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:14:12Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:14:27Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:14:42Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[1]",
+            "finishedAt": "2026-12-01T08:14:57Z"
+          }
+        ]
+      },
+      {
+        "name": "p95-latency-seconds",
+        "phase": "Successful",
+        "successful": 4,
+        "failed": null,
+        "inconclusive": null,
+        "measurements": [
+          {
+            "phase": "Successful",
+            "value": "[0.016445054004399724]",
+            "finishedAt": "2026-12-01T08:14:12Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.014588571030062994]",
+            "finishedAt": "2026-12-01T08:14:27Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.012283661659812501]",
+            "finishedAt": "2026-12-01T08:14:42Z"
+          },
+          {
+            "phase": "Successful",
+            "value": "[0.009784435089079098]",
+            "finishedAt": "2026-12-01T08:14:57Z"
+          }
+        ]
+      }
+    ]
+  }
+]

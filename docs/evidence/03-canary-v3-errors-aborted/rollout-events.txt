@@ -1,0 +1,28 @@
+LAST SEEN   TYPE      REASON                   OBJECT                   MESSAGE
+5m54s       Normal    RolloutAddedToInformer   rollout/storefront-api   Rollout resource added to informer: shop/storefront-api
+5m54s       Normal    RolloutUpdated           rollout/storefront-api   Rollout updated to revision 1
+5m54s       Normal    NewReplicaSetCreated     rollout/storefront-api   Created ReplicaSet storefront-api-78f684c6b (revision 1)
+5m54s       Normal    RolloutNotCompleted      rollout/storefront-api   Rollout not completed, started update to revision 1 (78f684c6b)
+5m53s       Normal    ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-78f684c6b (revision 1) from 0 to 3
+5m53s       Normal    RolloutCompleted         rollout/storefront-api   Rollout completed update to revision 1 (78f684c6b): Initial deploy
+5m45s       Normal    SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-stable' from '' to '78f684c6b'
+5m45s       Normal    SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-canary' from '' to '78f684c6b'
+5m45s       Normal    TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated to 0
+5m17s       Normal    TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated
+5m17s       Normal    RolloutNotCompleted      rollout/storefront-api   Rollout not completed, started update to revision 2 (558f56984f)
+5m17s       Normal    RolloutUpdated           rollout/storefront-api   Rollout updated to revision 2
+5m17s       Normal    ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-558f56984f (revision 2) from 0 to 1
+5m17s       Normal    NewReplicaSetCreated     rollout/storefront-api   Created ReplicaSet storefront-api-558f56984f (revision 2)
+5m12s       Normal    SwitchService            rollout/storefront-api   Switched selector for service 'storefront-api-canary' from '78f684c6b' to '558f56984f'
+5m12s       Normal    TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated from 0 to 10
+5m12s       Normal    RolloutStepCompleted     rollout/storefront-api   Rollout step 1/6 completed (setWeight: 10)
+5m12s       Normal    RolloutPaused            rollout/storefront-api   Rollout is paused (CanaryPauseStep)
+4m12s       Normal    AnalysisRunRunning       rollout/storefront-api   Step Analysis Run 'storefront-api-558f56984f-2-2' Status New: 'Running' Previous: ''
+4m12s       Normal    RolloutResumed           rollout/storefront-api   Rollout is resumed
+3m27s       Normal    RolloutStepCompleted     rollout/storefront-api   Rollout step 3/6 completed (analysis)
+3m27s       Normal    AnalysisRunSuccessful    rollout/storefront-api   Step Analysis Run 'storefront-api-558f56984f-2-2' Status New: 'Successful' Previous: 'Running'
+3m27s       Normal    ScalingReplicaSet        rollout/storefront-api   Scaled up ReplicaSet storefront-api-558f56984f (revision 2) from 1 to 2
+3m22s       Normal    TrafficWeightUpdated     rollout/storefront-api   Traffic weight updated from 10 to 50
+16s         Normal    RolloutStepCompleted     rollout/storefront-api   Rollout step 2/6 completed (pause: 60s)
+1s          Warning   AnalysisRunFailed        rollout/storefront-api   Step Analysis Run 'storefront-api-95c565f7f-3-2' Status New: 'Failed' Previous: 'Running'
+1s          Warning   RolloutAborted           rollout/storefront-api   Rollout aborted update to revision 3: Step-based analysis phase error/failed: Metric "success-rate" assessed Failed due to failed (2) > failureLimit (1)

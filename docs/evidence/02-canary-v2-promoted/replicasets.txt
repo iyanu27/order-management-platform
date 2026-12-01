@@ -1,0 +1,3 @@
+NAME                        DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                  SELECTOR                                                                      ROLLOUTS-POD-TEMPLATE-HASH
+storefront-api-558f56984f   3         3         3       3m34s   api          storefront-api:v2.0.0   app.kubernetes.io/name=storefront-api,rollouts-pod-template-hash=558f56984f   558f56984f
+storefront-api-78f684c6b    3         3         3       4m11s   api          storefront-api:v1.0.0   app.kubernetes.io/name=storefront-api,rollouts-pod-template-hash=78f684c6b    78f684c6b

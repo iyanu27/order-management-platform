@@ -1,0 +1,60 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: storefront-api
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: storefront-api
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: storefront-api
+      app.kubernetes.io/component: metrics
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s
+---
+# Always-on alerts, independent of any rollout in progress.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: storefront-api
+  namespace: shop
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: storefront-api
+      rules:
+        - record: storefront:api_success_ratio:rate5m
+          expr: |
+            sum by (version) (rate(http_requests_total{namespace="shop", route=~"/api.*", status_code!~"5.."}[5m]))
+            /
+            sum by (version) (rate(http_requests_total{namespace="shop", route=~"/api.*"}[5m]))
+        - alert: StorefrontApiHighErrorRate
+          expr: storefront:api_success_ratio:rate5m < 0.95
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Storefront API {{ $labels.version }} success rate below 95%"
+            runbook: docs/runbook.md#high-error-rate
+        - alert: StorefrontApiHighLatency
+          expr: |
+            histogram_quantile(0.95, sum by (version, le) (rate(http_request_duration_seconds_bucket{namespace="shop", route=~"/api.*"}[5m]))) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Storefront API {{ $labels.version }} p95 latency above 500ms"
+            runbook: docs/runbook.md#high-latency
+        - alert: StorefrontRolloutDegraded
+          expr: max by (name) (rollout_info{namespace="shop", phase="Degraded"}) == 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Rollout {{ $labels.name }} is Degraded (canary aborted)"
+            runbook: docs/runbook.md#rollout-aborted

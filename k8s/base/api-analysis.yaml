@@ -1,0 +1,48 @@
+# Canary health gate. Queries only the canary pods (matched by pod-template hash), so a
+# bad release can't hide behind healthy stable traffic.
+#
+# Each metric samples 4 times, 15s apart. More than one failed sample aborts the rollout.
+# An empty result (no traffic yet) is Inconclusive rather than a pass.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: storefront-api-canary-health
+  namespace: shop
+spec:
+  args:
+    - name: canary-hash
+    - name: prometheus-address
+      value: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+  metrics:
+    - name: success-rate
+      interval: 15s
+      count: 4
+      failureLimit: 1
+      inconclusiveLimit: 2
+      successCondition: len(result) > 0 && result[0] >= 0.95
+      failureCondition: len(result) > 0 && result[0] < 0.95
+      provider:
+        prometheus:
+          address: "{{args.prometheus-address}}"
+          query: |
+            (
+              sum(rate(http_requests_total{namespace="shop", pod=~"storefront-api-{{args.canary-hash}}-.*", route=~"/api.*", status_code!~"5.."}[1m]))
+              or vector(0)
+            )
+            /
+            sum(rate(http_requests_total{namespace="shop", pod=~"storefront-api-{{args.canary-hash}}-.*", route=~"/api.*"}[1m]))
+
+    - name: p95-latency-seconds
+      interval: 15s
+      count: 4
+      failureLimit: 1
+      inconclusiveLimit: 2
+      successCondition: len(result) > 0 && result[0] <= 0.5
+      failureCondition: len(result) > 0 && result[0] > 0.5
+      provider:
+        prometheus:
+          address: "{{args.prometheus-address}}"
+          query: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="shop", pod=~"storefront-api-{{args.canary-hash}}-.*", route=~"/api.*"}[1m]))
+            )

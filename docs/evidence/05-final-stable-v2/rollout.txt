@@ -1,0 +1,36 @@
+# captured 2026-12-01T08:18:34Z from context kind-order-management-platform
+Name:            storefront-api
+Namespace:       shop
+Status:          ✔ Healthy
+Strategy:        Canary
+  Step:          6/6
+  SetWeight:     100
+  ActualWeight:  100
+Images:          storefront-api:v2.0.0 (stable)
+                 storefront-api:v3.0.1
+Replicas:
+  Desired:       3
+  Current:       4
+  Updated:       3
+  Ready:         4
+  Available:     4
+
+NAME                                        KIND         STATUS        AGE    INFO
+⟳ storefront-api                            Rollout      ✔ Healthy     8m8s   
+├──# revision:6                                                               
+│  └──⧉ storefront-api-558f56984f           ReplicaSet   ✔ Healthy     7m3s   stable
+│     ├──□ storefront-api-558f56984f-msjb4  Pod          ✔ Running     7m3s   ready:1/1
+│     ├──□ storefront-api-558f56984f-4j974  Pod          ✔ Running     5m13s  ready:1/1
+│     └──□ storefront-api-558f56984f-lxj7z  Pod          ✔ Running     3m37s  ready:1/1
+├──# revision:5                                                               
+│  ├──⧉ storefront-api-7cf6678fb4           ReplicaSet   ✔ Healthy     85s    delay:26s
+│  │  └──□ storefront-api-7cf6678fb4-9kb4q  Pod          ✔ Running     85s    ready:1/1
+│  └──α storefront-api-7cf6678fb4-5-2       AnalysisRun  ✖ Failed      18s    ✔ 2,✖ 2
+├──# revision:3                                                               
+│  ├──⧉ storefront-api-95c565f7f            ReplicaSet   • ScaledDown  3m10s  
+│  └──α storefront-api-95c565f7f-3-2        AnalysisRun  ✖ Failed      2m2s   ✔ 2,✖ 2
+├──# revision:2                                                               
+│  ├──α storefront-api-558f56984f-2-2       AnalysisRun  ✔ Successful  5m58s  ✔ 8
+│  └──α storefront-api-558f56984f-2-5       AnalysisRun  ✔ Successful  4m22s  ✔ 8
+└──# revision:1                                                               
+   └──⧉ storefront-api-78f684c6b            ReplicaSet   • ScaledDown  7m40s  

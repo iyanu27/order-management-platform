@@ -1,0 +1,17 @@
+# AWS EKS. Images come from ECR (immutable tags). The deploy workflow
+# (.github/workflows/deploy-eks.yml) sets the real registry and tag with
+# `kustomize edit set image`. Replace ACCOUNT_ID/REGION for manual applies.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - deployer-rolebinding.yaml
+images:
+  - name: storefront-api
+    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/storefront/storefront-api
+    newTag: v1.0.0
+  - name: storefront-web
+    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/storefront/storefront-web
+    newTag: v1.0.0
+# Postgres uses the cluster's default StorageClass: gp3 `ebs-csi-default-sc`, created by
+# the EBS CSI add-on (see docs/eks.md).

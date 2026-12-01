@@ -1,0 +1,31 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+# Every value here has a default in variables.tf; only override what you need.
+
+project     = "storefront"
+environment = "dev"
+region      = "us-east-1"
+
+github_repository = "iyanu27/order-management-platform"
+
+# Public API endpoint allow-list. Empty = public endpoint disabled.
+# Add your workstation IP (curl -s https://checkip.amazonaws.com) to run kubectl
+# and scripts/install-addons.sh from your laptop.
+endpoint_public_access_cidrs = ["203.0.113.10/32"]
+
+kubernetes_version = "1.35"
+
+az_count            = 2
+node_instance_types = ["t3.medium"]
+node_capacity_type  = "ON_DEMAND" # "SPOT" to save money
+node_min_size       = 2
+node_desired_size   = 2
+node_max_size       = 3
+
+ecr_keep_last_images = 20
+ecr_force_delete     = true
+
+# Set false if the account already has the GitHub OIDC provider.
+create_github_oidc_provider = true
+
+# Extra cluster admins (SSO role ARNs, etc.).
+# cluster_admin_principal_arns = ["arn:aws:iam::123456789012:role/AWSReservedSSO_AdministratorAccess_abc123"]

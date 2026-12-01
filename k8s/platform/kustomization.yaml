@@ -1,0 +1,12 @@
+# Platform-level resources (Grafana dashboards). Applied after kube-prometheus-stack.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+configMapGenerator:
+  - name: storefront-dashboard
+    files:
+      - grafana/storefront-dashboard.json

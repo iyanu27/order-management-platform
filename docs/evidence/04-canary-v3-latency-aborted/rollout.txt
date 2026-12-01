@@ -1,0 +1,37 @@
+# captured 2026-12-01T08:18:31Z from context kind-order-management-platform
+Name:            storefront-api
+Namespace:       shop
+Status:          ✖ Degraded
+Message:         RolloutAborted: Rollout aborted update to revision 5: Step-based analysis phase error/failed: Metric "p95-latency-seconds" assessed Failed due to failed (2) > failureLimit (1)
+Strategy:        Canary
+  Step:          0/6
+  SetWeight:     0
+  ActualWeight:  0
+Images:          storefront-api:v2.0.0 (stable)
+                 storefront-api:v3.0.1 (canary)
+Replicas:
+  Desired:       3
+  Current:       4
+  Updated:       1
+  Ready:         4
+  Available:     4
+
+NAME                                        KIND         STATUS        AGE    INFO
+⟳ storefront-api                            Rollout      ✖ Degraded    8m6s   
+├──# revision:5                                                               
+│  ├──⧉ storefront-api-7cf6678fb4           ReplicaSet   ✔ Healthy     83s    canary,delay:28s
+│  │  └──□ storefront-api-7cf6678fb4-9kb4q  Pod          ✔ Running     83s    ready:1/1
+│  └──α storefront-api-7cf6678fb4-5-2       AnalysisRun  ✖ Failed      16s    ✔ 2,✖ 2
+├──# revision:4                                                               
+│  └──⧉ storefront-api-558f56984f           ReplicaSet   ✔ Healthy     7m1s   stable
+│     ├──□ storefront-api-558f56984f-msjb4  Pod          ✔ Running     7m1s   ready:1/1
+│     ├──□ storefront-api-558f56984f-4j974  Pod          ✔ Running     5m11s  ready:1/1
+│     └──□ storefront-api-558f56984f-lxj7z  Pod          ✔ Running     3m35s  ready:1/1
+├──# revision:3                                                               
+│  ├──⧉ storefront-api-95c565f7f            ReplicaSet   • ScaledDown  3m8s   
+│  └──α storefront-api-95c565f7f-3-2        AnalysisRun  ✖ Failed      2m     ✔ 2,✖ 2
+├──# revision:2                                                               
+│  ├──α storefront-api-558f56984f-2-2       AnalysisRun  ✔ Successful  5m56s  ✔ 8
+│  └──α storefront-api-558f56984f-2-5       AnalysisRun  ✔ Successful  4m20s  ✔ 8
+└──# revision:1                                                               
+   └──⧉ storefront-api-78f684c6b            ReplicaSet   • ScaledDown  7m38s  

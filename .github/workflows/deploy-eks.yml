@@ -1,0 +1,287 @@
+name: deploy-eks
+
+# Manual canary deploy of the storefront to EKS.
+#
+# Auth: GitHub OIDC -> IAM role (terraform/environments/dev/iam-github-oidc.tf).
+# No static AWS keys. Required repository VARIABLES (Settings > Secrets and
+# variables > Actions > Variables), all printed by `terraform output github_repo_variables`:
+#   AWS_DEPLOY_ROLE_ARN   IAM role ARN assumed via OIDC
+#   AWS_REGION            e.g. us-east-1
+#   EKS_CLUSTER_NAME      e.g. storefront-dev
+# Optional:
+#   ECR_NAMESPACE         ECR repo prefix (default "storefront" = terraform var.project)
+#   DEPLOY_RUNNER         runner label (default ubuntu-latest). Use a self-hosted
+#                         runner inside the VPC if the EKS public endpoint is
+#                         disabled / not allow-listed for GitHub-hosted runners.
+#
+# Kubernetes objects it expects (namespace `shop`):
+#   Rollout    storefront-api  (container `api`)
+#   Deployment storefront-web  (container `web`)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image tag / app version (semver, e.g. v2.0.0). ECR tags are immutable; an existing tag is re-deployed without rebuilding."
+        required: true
+        type: string
+      fail_mode:
+        description: "Fault injection for the canary (FAIL_MODE env on the API)."
+        required: true
+        type: choice
+        default: none
+        options:
+          - none
+          - error
+          - partial
+          - slow
+      apply_manifests:
+        description: "Also apply k8s/overlays/eks (kustomize, images pinned to this version) before updating the rollout. Needed for the first deploy or manifest changes."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # OIDC token for aws-actions/configure-aws-credentials
+  contents: read
+
+concurrency:
+  group: deploy-eks-dev
+  cancel-in-progress: false
+
+env:
+  AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+  ECR_NAMESPACE: ${{ vars.ECR_NAMESPACE || 'storefront' }}
+  NAMESPACE: shop
+  ROLLOUT: storefront-api
+  API_CONTAINER: api
+  WEB_DEPLOYMENT: storefront-web
+  WEB_CONTAINER: web
+  ARGO_ROLLOUTS_VERSION: v1.10.2
+  KUSTOMIZE_VERSION: v5.8.3
+  # Inputs are passed through env (never interpolated into scripts directly).
+  VERSION: ${{ inputs.version }}
+  FAIL_MODE: ${{ inputs.fail_mode }}
+
+jobs:
+  deploy:
+    name: Build, scan, push, canary
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    environment: dev
+    timeout-minutes: 45
+
+    steps:
+      - name: Validate inputs and repository variables
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::version must look like v1.2.3 (optionally v1.2.3-rc.1), got '$VERSION'"
+            exit 1
+          fi
+          for v in AWS_DEPLOY_ROLE_ARN AWS_REGION EKS_CLUSTER_NAME; do
+            if [[ -z "${!v}" ]]; then
+              echo "::error::Repository variable $v is not set"
+              exit 1
+            fi
+          done
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: gha-deploy-eks-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve image references
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          api_image="${REGISTRY}/${ECR_NAMESPACE}/storefront-api:${VERSION}"
+          web_image="${REGISTRY}/${ECR_NAMESPACE}/storefront-web:${VERSION}"
+          echo "API_IMAGE=${api_image}" >> "$GITHUB_ENV"
+          echo "WEB_IMAGE=${web_image}" >> "$GITHUB_ENV"
+
+          # Tags are IMMUTABLE in ECR: skip build/push when the tag exists so
+          # the same version can be re-deployed with a different fail_mode.
+          for name in storefront-api storefront-web; do
+            key="${name#storefront-}_exists"
+            if aws ecr describe-images --repository-name "${ECR_NAMESPACE}/${name}" \
+                 --image-ids imageTag="${VERSION}" >/dev/null 2>&1; then
+              echo "${name}:${VERSION} already in ECR - will not rebuild"
+              echo "${key}=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "${key}=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      # ---------------------------------------------------------------- API
+      - name: Build storefront-api
+        if: steps.images.outputs.api_exists != 'true'
+        run: |
+          docker build \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            -t "$API_IMAGE" backend
+
+      - name: Trivy scan storefront-api
+        if: steps.images.outputs.api_exists != 'true'
+        # Pinned to a commit SHA (v0.36.0): trivy-action publishes no moving
+        # major tag, and its version tags were force-pushed in a 2026 supply
+        # chain incident, so a SHA is the safe pin.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.API_IMAGE }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          vuln-type: os,library
+          exit-code: "1"
+
+      # ---------------------------------------------------------------- Web
+      - name: Build storefront-web
+        if: steps.images.outputs.web_exists != 'true'
+        run: |
+          docker build \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            -t "$WEB_IMAGE" frontend
+
+      - name: Trivy scan storefront-web
+        if: steps.images.outputs.web_exists != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.WEB_IMAGE }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          vuln-type: os,library
+          exit-code: "1"
+
+      # Push only after BOTH images passed the scan.
+      - name: Push images
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.images.outputs.api_exists }}" != "true" ]]; then docker push "$API_IMAGE"; fi
+          if [[ "${{ steps.images.outputs.web_exists }}" != "true" ]]; then docker push "$WEB_IMAGE"; fi
+
+      # ------------------------------------------------------------ Cluster
+      - name: Update kubeconfig
+        id: kubeconfig
+        run: |
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+          kubectl version
+          kubectl -n "$NAMESPACE" get rollout,deployment
+
+      - name: Install kubectl-argo-rollouts plugin
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"; case "$arch" in x86_64) arch=amd64;; aarch64|arm64) arch=arm64;; esac
+          bin="kubectl-argo-rollouts-linux-${arch}"
+          base="https://github.com/argoproj/argo-rollouts/releases/download/${ARGO_ROLLOUTS_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo "$bin" "${base}/${bin}"
+          curl -fsSLo checksums.txt "${base}/argo-rollouts-checksums.txt"
+          grep " ${bin}\$" checksums.txt | sha256sum -c -
+          sudo install -m 0755 "$bin" /usr/local/bin/kubectl-argo-rollouts
+          kubectl argo rollouts version
+
+      - name: Apply k8s/overlays/eks (optional)
+        if: inputs.apply_manifests
+        run: |
+          set -euo pipefail
+          if ! command -v kustomize >/dev/null; then
+            arch="$(uname -m)"; case "$arch" in x86_64) arch=amd64;; aarch64|arm64) arch=arm64;; esac
+            tgz="kustomize_${KUSTOMIZE_VERSION}_linux_${arch}.tar.gz"
+            base="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}"
+            curl -fsSLo "$RUNNER_TEMP/$tgz" "${base}/${tgz}"
+            curl -fsSLo "$RUNNER_TEMP/checksums.txt" "${base}/checksums.txt"
+            (cd "$RUNNER_TEMP" && grep " ${tgz}\$" checksums.txt | sha256sum -c -)
+            sudo tar -xzf "$RUNNER_TEMP/$tgz" -C /usr/local/bin kustomize
+          fi
+          cd k8s/overlays/eks
+          kustomize edit set image "storefront-api=${API_IMAGE}" "storefront-web=${WEB_IMAGE}"
+          # The deploy role is limited to namespace `shop`; the overlay must
+          # only contain namespaced objects in `shop` (no Namespace/CRDs/ClusterRoles).
+          kustomize build . | kubectl apply -n "$NAMESPACE" -f -
+
+      - name: Update Rollout (image + APP_VERSION + FAIL_MODE in one revision)
+        run: |
+          set -euo pipefail
+          # One JSON patch so the canary sees a single new revision.
+          # (`kubectl set env` does not support the Rollout CRD, and strategic
+          # merge patches are not supported for custom resources, so env vars
+          # are matched by name and replaced/added at their exact index.)
+          patch="$(kubectl -n "$NAMESPACE" get rollout "$ROLLOUT" -o json | jq -c \
+            --arg c "$API_CONTAINER" --arg img "$API_IMAGE" --arg ver "$VERSION" --arg fm "$FAIL_MODE" '
+            .spec.template.spec.containers as $cs
+            | ($cs | map(.name) | index($c)) as $ci
+            | if $ci == null then error("container \($c) not found in rollout spec.template") else . end
+            | "/spec/template/spec/containers/\($ci)" as $p
+            | ($cs[$ci].env // null) as $env
+            | [ {op: "replace", path: "\($p)/image", value: $img} ]
+              + (if $env == null then [ {op: "add", path: "\($p)/env", value: []} ] else [] end)
+              + ( [["APP_VERSION", $ver], ["FAIL_MODE", $fm]]
+                  | map(. as [$n, $v]
+                        | (($env // []) | map(.name) | index($n)) as $ei
+                        | if $ei == null
+                          then {op: "add", path: "\($p)/env/-", value: {name: $n, value: $v}}
+                          else {op: "replace", path: "\($p)/env/\($ei)", value: {name: $n, value: $v}}
+                          end) )
+          ')"
+          echo "JSON patch: $patch"
+          kubectl -n "$NAMESPACE" patch rollout "$ROLLOUT" --type json -p "$patch"
+
+      - name: Update web Deployment
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" set image "deployment/${WEB_DEPLOYMENT}" "${WEB_CONTAINER}=${WEB_IMAGE}"
+          kubectl -n "$NAMESPACE" rollout status "deployment/${WEB_DEPLOYMENT}" --timeout 5m
+
+      - name: Wait for canary (Healthy or Degraded)
+        id: canary
+        run: |
+          set +e
+          # Exits 0 when Healthy, non-zero when Degraded/aborted (analysis
+          # failed -> automatic rollback) or on timeout.
+          kubectl argo rollouts status "$ROLLOUT" -n "$NAMESPACE" --timeout 15m
+          rc=$?
+          status="$(kubectl argo rollouts status "$ROLLOUT" -n "$NAMESPACE" --watch=false 2>/dev/null || true)"
+          {
+            echo "### Canary result: \`${status:-unknown}\`"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| version | \`${VERSION}\` |"
+            echo "| fail_mode | \`${FAIL_MODE}\` |"
+            echo "| api image | \`${API_IMAGE}\` |"
+            echo "| web image | \`${WEB_IMAGE}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $rc -ne 0 ]]; then
+            echo "::error::Rollout ${ROLLOUT} did not become Healthy (status: ${status:-unknown}). Canary analysis likely failed and the rollout was aborted."
+          fi
+          exit $rc
+
+      - name: Rollout and analysis report
+        if: always() && steps.kubeconfig.outcome == 'success'
+        run: |
+          kubectl argo rollouts get rollout "$ROLLOUT" -n "$NAMESPACE" --no-color || true
+          echo "---------------- AnalysisRuns ----------------"
+          kubectl -n "$NAMESPACE" get analysisruns --sort-by=.metadata.creationTimestamp || true
+          latest="$(kubectl -n "$NAMESPACE" get analysisruns --sort-by=.metadata.creationTimestamp -o name 2>/dev/null | tail -n 1)"
+          if [[ -n "$latest" ]]; then
+            echo "---------------- ${latest} ----------------"
+            kubectl -n "$NAMESPACE" describe "$latest" || true
+          fi

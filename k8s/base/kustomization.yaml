@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - api-services.yaml
+  - api-analysis.yaml
+  - api-monitoring.yaml
+  - api-rollout.yaml
+  - web.yaml
+  - gateway.yaml
+  - networkpolicies.yaml
+  - loadgen.yaml

@@ -1,0 +1,137 @@
+# The storefront API is released with an Argo Rollouts canary instead of a Deployment.
+# The Gateway API plugin shifts HTTPRoute weights 10% -> 50% -> 100% (Envoy Gateway
+# enforces them); after each shift Prometheus metrics from the canary pods alone decide
+# whether to continue or abort.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: storefront-api
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: storefront-api
+    app.kubernetes.io/part-of: storefront
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: storefront-api
+  strategy:
+    canary:
+      stableService: storefront-api-stable
+      canaryService: storefront-api-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoute: storefront-api
+            namespace: shop
+      # Keep the aborted canary's pods briefly for debugging, then remove them.
+      abortScaleDownDelaySeconds: 30
+      steps:
+        - setWeight: 10
+        - pause: { duration: 60s }
+        - analysis:
+            templates:
+              - templateName: storefront-api-canary-health
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 50
+        - pause: { duration: 45s }
+        - analysis:
+            templates:
+              - templateName: storefront-api-canary-health
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: storefront-api
+        app.kubernetes.io/part-of: storefront
+    spec:
+      serviceAccountName: storefront-api
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" user in the node:alpine image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Migrations run before each new version starts. `prisma migrate deploy` takes an
+      # advisory lock, so concurrent pods are safe; migrations must stay backward compatible
+      # (expand/contract) because the previous version keeps serving during a canary.
+      initContainers:
+        - name: migrate
+          image: storefront-api
+          command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node dist/seed.js"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: storefront-db, key: DATABASE_URL }
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: api
+          image: storefront-api
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: APP_VERSION
+              value: v1.0.0
+            - name: FAIL_MODE
+              value: none
+            - name: PORT
+              value: "3000"
+            - name: CORS_ORIGIN
+              value: "http://localhost:8080"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: storefront-db, key: DATABASE_URL }
+          startupProbe:
+            httpGet: { path: /live, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -1,0 +1,14 @@
+[
+  {
+    "query": "sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\"}[5m]))",
+    "result": []
+  },
+  {
+    "query": "sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\", status_code!~\"5..\"}[5m])) / sum by (version) (rate(http_requests_total{namespace=\"shop\", route=~\"/api.*\"}[5m]))",
+    "result": []
+  },
+  {
+    "query": "histogram_quantile(0.95, sum by (version, le) (rate(http_request_duration_seconds_bucket{namespace=\"shop\", route=~\"/api.*\"}[5m])))",
+    "result": []
+  }
+]
