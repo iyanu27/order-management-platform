@@ -19,6 +19,12 @@ release ─▶ build + scan image ─▶ patch Rollout
                      └──── success < 95% or p95 > 500 ms ────▶ abort: traffic back to stable
 ```
 
+![Storefront running on kind at http://localhost:8080](docs/images/storefront.png)
+
+![Grafana during two releases: v2.1.0 takes over from v2.0.0; v2.2.0 gets 10% of traffic at a 79% success rate and is aborted](docs/images/grafana-canary.png)
+
+*Grafana, two releases in one window. **Traffic split:** v2.1.0 (yellow) takes over from v2.0.0 (green) in steps. v2.2.0 (blue) then gets 10% of traffic. **Success rate:** v2.2.0 drops to 79%, the gate aborts it, and its traffic returns to v2.1.0. Stable versions stay at 100% throughout.*
+
 ## What this demonstrates
 
 - **Metric-gated canary releases.** Argo Rollouts shifting Gateway API HTTPRoute weights on Envoy Gateway, gated

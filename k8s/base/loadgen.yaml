@@ -38,8 +38,15 @@ spec:
             - |
               echo "sending synthetic traffic to $TARGET"
               hit() { curl -s -o /dev/null -m 5 -w '%{http_code}\n' "$@"; }
+              # Product ids aren't contiguous (sequences skip on concurrent seeding),
+              # so pick from the live catalogue, refreshed every 50 loops.
+              n=0
               while true; do
-                id=$(( (RANDOM % 10) + 1 ))
+                if [ $((n % 50)) -eq 0 ]; then
+                  ids=$(curl -s -m 5 "$TARGET/api/products" | grep -o '"id":[0-9]*' | cut -d: -f2)
+                fi
+                n=$((n + 1))
+                id=$(echo "$ids" | awk -v r="$RANDOM" 'BEGIN { srand(r) } { a[NR] = $0 } END { print (NR ? a[int(rand() * NR) + 1] : 1) }')
                 hit "$TARGET/api/products" >/dev/null
                 hit "$TARGET/api/products/$id" >/dev/null
                 hit -X POST -H 'Content-Type: application/json' \
