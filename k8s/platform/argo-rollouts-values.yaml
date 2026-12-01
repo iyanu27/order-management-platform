@@ -1,5 +1,17 @@
 controller:
   replicas: 1
+  # The controller downloads the Gateway API plugin (~75 MB) from GitHub before it serves
+  # /healthz. The chart default (30s + 3×20s) kills it mid-download on slower networks,
+  # causing a restart loop. Allow up to ~5 minutes for the first start.
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: healthz
+    initialDelaySeconds: 240
+    periodSeconds: 20
+    failureThreshold: 3
+    successThreshold: 1
+    timeoutSeconds: 10
   metrics:
     enabled: true
     serviceMonitor:
